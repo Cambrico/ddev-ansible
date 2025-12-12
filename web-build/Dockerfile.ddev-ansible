@@ -40,8 +40,6 @@ RUN --mount=target=/var/lib/apt/lists,type=cache,sharing=locked \
 RUN mkdir -p /opt/ansible-venv /etc/ansible /ansible /.ansible && \
   echo 'localhost' > /etc/ansible/hosts && \
   chown "$username" -R /opt/ansible-venv /etc/ansible /ansible /.ansible && \
-  #rm -rf "/usr/lib/python3.11/EXTERNALLY-MANAGED" && \
-  #python3 -m pip install --upgrade pip setuptools wheel cffi && \
   ln -sn "/usr/bin/python${ANSIBLE_PYTHON_VERSION}" "/usr/local/bin/python${ANSIBLE_PYTHON_VERSION}" && \
   rm -rf /root/.cache/pip
 
