@@ -1,0 +1,66 @@
+#ddev-generated
+# Remove the line above if you don't want this file to be overwritten when you run
+# ddev add-on get cambrico/ddev-ansible
+#
+# This file comes from https://github.com/Cambrico/ddev-ansible
+#
+ARG ANSIBLE_PYTHON_VERSION
+ENV ANSIBLE_PYTHON_VERSION=$ANSIBLE_PYTHON_VERSION
+
+# In order to use ansible >=2.20.0, Python 3.12 must be installed, however, it is
+# not available on debian bookworm by default through ppa:deadsnakes/ppa, so
+# will need to source from a backport repo: https://github.com/pascallj/python3.12-backport
+# It appears to be safe for the most part, however use it at your own risk.
+RUN <<eot
+if [[ "$ANSIBLE_PYTHON_VERSION" = '3.12' ]]; then \
+  wget -q https://pascalroeleven.nl/deb-pascalroeleven.gpg -O /etc/apt/keyrings/deb-pascalroeleven.gpg && \
+  cat <<EOF | tee /etc/apt/sources.list.d/pascalroeleven.sources
+Types: deb
+URIs: http://deb.pascalroeleven.nl/python3.12
+Suites: bookworm-backports
+Components: main
+Signed-By: /etc/apt/keyrings/deb-pascalroeleven.gpg
+EOF
+fi
+eot
+
+# Install python dependencies.
+RUN --mount=target=/var/lib/apt/lists,type=cache,sharing=locked \
+  --mount=target=/var/cache/apt,type=cache,sharing=locked \
+  mv /etc/apt/apt.conf.d/docker-clean /etc/apt-docker-clean.bak && \
+  echo 'Binary::apt::APT::Keep-Downloaded-Packages "true";' > /etc/apt/apt.conf.d/keep-cache && \
+  DEBIAN_FRONTEND=noninteractive apt-get update && \
+  DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y \
+  "python${ANSIBLE_PYTHON_VERSION}" "python${ANSIBLE_PYTHON_VERSION}-venv" \
+  python3-pip sshpass libhdf5-dev libssl-dev libffi-dev && \
+  mv /etc/apt-docker-clean.bak /etc/apt/apt.conf.d/docker-clean && \
+  rm -f /etc/apt/apt.conf.d/keep-cache
+
+# Prep environment for running ansible.
+RUN mkdir -p /opt/ansible-venv /etc/ansible /ansible /.ansible && \
+  echo 'localhost' > /etc/ansible/hosts && \
+  chown "$username" -R /opt/ansible-venv /etc/ansible /ansible /.ansible && \
+  #rm -rf "/usr/lib/python3.11/EXTERNALLY-MANAGED" && \
+  #python3 -m pip install --upgrade pip setuptools wheel cffi && \
+  ln -sn "/usr/bin/python${ANSIBLE_PYTHON_VERSION}" "/usr/local/bin/python${ANSIBLE_PYTHON_VERSION}" && \
+  rm -rf /root/.cache/pip
+
+# Install ansible as the web user.
+COPY --from=build-stage-ansible --chown="$username" /opt/ansible-venv /opt/ansible-venv
+
+ARG ANSIBLE_CORE_VERSION
+ARG ANSIBLE_VERSION
+ARG ANSIBLE_LINT_VERSION
+ENV ANSIBLE_CORE_VERSION=$ANSIBLE_CORE_VERSION
+ENV ANSIBLE_VERSION=$ANSIBLE_VERSION
+ENV ANSIBLE_LINT_VERSION=$ANSIBLE_LINT_VERSION
+
+ENV VIRTUAL_ENV=/opt/ansible-venv
+ENV PYTHONUNBUFFERED=1
+
+# Ensure the virtualenv's bin directory is in the global PATH variable for the default user
+# and when 'sudo su' is ran.
+RUN echo 'VIRTUAL_ENV_DISABLE_PROMPT=1 source /opt/ansible-venv/bin/activate' >> /etc/bash.bashrc
+RUN echo 'VIRTUAL_ENV_DISABLE_PROMPT=1 source /opt/ansible-venv/bin/activate' >| /etc/bashrc/ddev-ansible.bashrc && \
+   sed -E 's@(^Defaults\s+secure_path=("|'\'')?)@\1/opt/ansible-venv/bin:@' -i /etc/sudoers && \
+   sed -E 's@(^(ENV_PATH|ENV_SUPATH)\s+PATH=)@\1/opt/ansible-venv/bin:@' -i /etc/login.defs

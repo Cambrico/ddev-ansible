@@ -3,7 +3,7 @@ name: ddev-ansible
 ddev_version_constraint: '>= v1.24.3'
 
 project_files:
-  - config.ansible.yaml
+  - .env.ddev-ansible
   - commands/web/ansible
   - commands/web/ansible-community
   - commands/web/ansible-config
@@ -12,12 +12,41 @@ project_files:
   - commands/web/ansible-doc
   - commands/web/ansible-galaxy
   - commands/web/ansible-inventory
+  - commands/web/ansible-lint
   - commands/web/ansible-playbook
   - commands/web/ansible-pull
   - commands/web/ansible-test
   - commands/web/ansible-vault
+  - config.ansible.yaml
+  - docker-compose.ddev-ansible.yaml
+  - web-build/prepend.Dockerfile.ddev-ansible
+  - web-build/Dockerfile.ddev-ansible
 
 post_install_actions:
   - chmod +x ${DDEV_APPROOT}/.ddev/commands/web/ansible*
-  # Remove file from previous versions not used anymore.
-  - rm -f ${DDEV_APPROOT}/.ddev/web-build/Dockerfile.ddev-ansible
+  - |- # shell
+    #ddev-description: Remove unused ansible project files
+    set -e
+    remove_ddev_file() {
+      local ddev_file=".ddev/${1}"
+      local file="${DDEV_APPROOT}/${ddev_file}"
+      local RED='\e[31m'
+      local GRN='\e[32m'
+      local DEF='\e[0m'
+      if grep -q "#ddev-generated" "${file}" 2>/dev/null; then
+        echo -e "${GRN}🗑️  Removing ${ddev_file} as not applicable.${DEF}"
+        rm -f "${file}"
+      elif [ ! -e "${file}" ]; then
+        echo -e "${GRN}🗑️  Removing ${ddev_file} as not applicable (already removed).${DEF}"
+      else
+        echo -e "${RED}❌  Not removing ${ddev_file}. The #ddev-generated signature was not found in the file, so it will not be removed. You can remove the file and use ddev add-on get again if you want it to be replaced.${DEF}"
+      fi
+    }
+    if [ "${ANSIBLE_USE_DIST:-true}" = 'true' ]; then
+      remove_ddev_file .env.ddev-ansible
+      remove_ddev_file docker-compose.ddev-ansible.yaml
+      remove_ddev_file web-build/prepend.Dockerfile.ddev-ansible
+      remove_ddev_file web-build/Dockerfile.ddev-ansible
+    else
+      remove_ddev_file config.ansible.yaml
+    fi

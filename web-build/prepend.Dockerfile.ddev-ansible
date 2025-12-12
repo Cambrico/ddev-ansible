@@ -1,0 +1,29 @@
+#ddev-generated
+# Remove the line above if you don't want this file to be overwritten when you run
+# ddev add-on get cambrico/ddev-ansible
+#
+# This file comes from https://github.com/Cambrico/ddev-ansible
+#
+ARG ANSIBLE_PYTHON_BUILD_TAG=3.11-slim-bookworm
+
+# https://stackoverflow.com/questions/48561981/activate-python-virtualenv-in-dockerfile
+# For optimization reasons, a multi-stage build is being used to install ansible.
+# There might be minor differences in the patch version of python used to build ansible from
+# the final version used within DDEV, but nothing should break as a result.
+FROM python:${ANSIBLE_PYTHON_BUILD_TAG} AS build-stage-ansible
+
+ARG ANSIBLE_PYTHON_VERSION
+ARG ANSIBLE_CORE_VERSION
+ARG ANSIBLE_VERSION
+ARG ANSIBLE_LINT_VERSION
+# Enable venv
+ENV VIRTUAL_ENV=/opt/ansible-venv
+ENV PATH="$VIRTUAL_ENV/bin:$PATH"
+
+WORKDIR /app/
+
+RUN "python${ANSIBLE_PYTHON_VERSION}" -m venv "${VIRTUAL_ENV}" && \
+  pip install --upgrade pip setuptools wheel && \
+  pip install "ansible-core==${ANSIBLE_CORE_VERSION}" "ansible==${ANSIBLE_VERSION}" "ansible-lint==${ANSIBLE_LINT_VERSION}" && \
+  pip install mitogen jmespath && \
+  pip install --upgrade pywinrm
