@@ -19,7 +19,7 @@ ddev restart
 After installation, make sure to commit the `.ddev` directory to version control.
 
 ### Dependencies
-Make sure you have [DDEV v1.23.3+ installed](https://ddev.readthedocs.io/en/latest/users/install/ddev-installation/)
+Make sure you have [DDEV v1.25.1+ installed](https://ddev.readthedocs.io/en/latest/users/install/ddev-installation/)
 
 ## Commands
 
@@ -63,6 +63,25 @@ Please note that setting `ANSIBLE_USE_DIST` to `false` will result in slower bui
 Make sure to commit the `.ddev/.env.ddev-ansible` file to version control. And if using a custom version, the
 `#ddev-generated` line should not be present to ensure that future updates to the add-on won't delete your changes.
 
+### Mitogen
+
+When `ANSIBLE_USE_DIST` is `false`, the latest version of [Mitogen](https://mitogen.networkgenomics.com/ansible_detailed.html)
+will be automatically installed as part of the build and available for use.
+
+Then update your `ansible.cfg` file to use it:
+
+```ini
+[defaults]
+strategy = mitogen_linear
+```
+
+If using the distributed version of Ansible, then you may install Mitogen using the [serverscom.mitogen](https://galaxy.ansible.com/ui/repo/published/serverscom/mitogen/)
+Ansible galaxy collection, or with `pip3 install mitogen`, and it should automatically be available as a strategy.
+
+Mitogen can be exponentially faster than the default Ansible strategy, so it's highly recommended to use it where possible.
+
+### Customization options
+
 All customization options:
 
 | Variable                   | Flag                         | Default                 |
@@ -70,8 +89,6 @@ All customization options:
 | `ANSIBLE_CORE_VERSION`     | `--ansible-core-version`     | `2.19.4`                |
 | `ANSIBLE_VERSION`          | `--ansible-version`          | `12.2.0`                |
 | `ANSIBLE_LINT_VERSION`     | `--ansible-lint-version`     | `25.9.0`                |
-| `ANSIBLE_PYTHON_VERSION`   | `--ansible-python-version`   | `3.11`                  |
-| `ANSIBLE_PYTHON_BUILD_TAG` | `--ansible-python-build-tag` | `3.11-slim-bookworm`    |
 | `ANSIBLE_USE_DIST`         | `--ansible-use-dist`         | `true` (`true`/`false`) |
 
 ## Contribution

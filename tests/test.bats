@@ -108,6 +108,35 @@ health_check_docker_files() {
   assert_exists .ddev/web-build/Dockerfile.ddev-ansible
 }
 
+health_check_mitogen_plugins() {
+  # Ensure that mitogen strategies are available
+  run ddev ansible-doc -t strategy -F
+  assert_success
+  assert_output --partial "ansible_mitogen/plugins/strategy/mitogen.py"
+  assert_output --partial "ansible_mitogen/plugins/strategy/mitogen_free.py"
+  assert_output --partial "ansible_mitogen/plugins/strategy/mitogen_host_pinned.py"
+  assert_output --partial "ansible_mitogen/plugins/strategy/mitogen_linear.py"
+
+  # Ensure that connection plugins are also available
+  run ddev ansible-doc -t connection -F
+  assert_success
+  assert_output --partial "ansible_mitogen/plugins/connection/mitogen_local.py"
+  assert_output --partial "ansible_mitogen/plugins/connection/mitogen_ssh.py"
+  assert_output --partial "ansible_mitogen/plugins/connection/mitogen_su.py"
+  assert_output --partial "ansible_mitogen/plugins/connection/mitogen_sudo.py"
+  assert_output --partial "ansible_mitogen/plugins/connection/mitogen_docker.py"
+}
+
+health_check_no_mitogen_plugins() {
+  # Verify mitogen strategies are not available by default
+  run ddev ansible-doc -t strategy -F
+  assert_success
+  refute_output --partial "ansible_mitogen/plugins/strategy/mitogen.py"
+  refute_output --partial "ansible_mitogen/plugins/strategy/mitogen_free.py"
+  refute_output --partial "ansible_mitogen/plugins/strategy/mitogen_host_pinned.py"
+  refute_output --partial "ansible_mitogen/plugins/strategy/mitogen_linear.py"
+}
+
 teardown() {
   set -eu -o pipefail
   ddev delete -Oy "${PROJNAME}" >/dev/null 2>&1
@@ -143,8 +172,11 @@ teardown() {
   run ddev restart -y
   assert_success
   health_checks
+  # By default, mitogen plugins should not be available
+  health_check_no_mitogen_plugins
 }
 
+# bats test_tags=docker_compose
 @test "install with docker-compose" {
   set -eu -o pipefail
   cd "${TESTDIR}" || ( printf "unable to cd to %s\n" "${TESTDIR}" && exit 1 )
@@ -164,7 +196,10 @@ teardown() {
   assert_success
 
   # Ensure commands are still working as expected
-  health_checks /opt/ansible-venv/bin
+  health_checks /usr/local/bin
+
+  # Ensure that all the mitogen plugins are available
+  health_check_mitogen_plugins
 }
 
 # bats test_tags=ansible_version
@@ -172,15 +207,13 @@ teardown() {
   set -eu -o pipefail
   cd "${TESTDIR}" || ( printf "unable to cd to %s\n" "${TESTDIR}" && exit 1 )
 
-  # Install ansible 2.20 and python 3.12
-  echo "# setting ansible and python versions with project ${PROJNAME} in ${TESTDIR} ($(pwd))" >&3
-  ANSIBLE_PYTHON_VERSION='3.12'
+  # Install ansible 2.20
+  echo "# setting ansible versions with project ${PROJNAME} in ${TESTDIR} ($(pwd))" >&3
   ANSIBLE_CORE_VERSION='2.20'
   ANSIBLE_VERSION='13.0.0'
   ANSIBLE_LINT_VERSION='25.12.0'
   run ddev dotenv set .ddev/.env.ddev-ansible \
     --ansible-use-dist=false \
-    --ansible-python-version="$ANSIBLE_PYTHON_VERSION" \
     --ansible-core-version="$ANSIBLE_CORE_VERSION" \
     --ansible-version="$ANSIBLE_VERSION" \
     --ansible-lint-version="$ANSIBLE_LINT_VERSION"
@@ -196,11 +229,6 @@ teardown() {
   run ddev restart -y
   assert_success
 
-  # Ensure the correct Python version is installed.
-  run ddev exec "python --version"
-  assert_success
-  assert_output --partial "Python 3.12"
-
   run ddev ansible --version
   assert_success
   assert_output --partial "ansible [core 2.20.0]"
@@ -214,5 +242,8 @@ teardown() {
   assert_output --partial "ansible-lint 25.12.0"
 
   # Ensure commands are still working as expected
-  health_checks /opt/ansible-venv/bin
+  health_checks /usr/local/bin
+
+  # Ensure that all the mitogen plugins are available
+  health_check_mitogen_plugins
 }

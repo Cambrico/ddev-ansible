@@ -1,6 +1,6 @@
 name: ddev-ansible
 
-ddev_version_constraint: '>= v1.24.3'
+ddev_version_constraint: '>= v1.25.1'
 
 project_files:
   - .env.ddev-ansible
@@ -19,7 +19,7 @@ project_files:
   - commands/web/ansible-vault
   - config.ansible.yaml
   - docker-compose.ddev-ansible.yaml
-  - web-build/prepend.Dockerfile.ddev-ansible
+  - homeadditions/.bashrc.d/ansible-mitogen
   - web-build/Dockerfile.ddev-ansible
 
 post_install_actions:
@@ -45,7 +45,6 @@ post_install_actions:
     if [ "${ANSIBLE_USE_DIST:-true}" = 'true' ]; then
       remove_ddev_file .env.ddev-ansible
       remove_ddev_file docker-compose.ddev-ansible.yaml
-      remove_ddev_file web-build/prepend.Dockerfile.ddev-ansible
       remove_ddev_file web-build/Dockerfile.ddev-ansible
     else
       remove_ddev_file config.ansible.yaml
