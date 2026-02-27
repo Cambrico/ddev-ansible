@@ -1,0 +1,32 @@
+#ddev-generated
+# Remove the line above if you don't want this file to be overwritten when you run
+# ddev add-on get cambrico/ddev-ansible
+#
+# This file comes from https://github.com/Cambrico/ddev-ansible
+#
+
+# Install python3-pip.
+RUN --mount=target=/var/lib/apt/lists,type=cache,sharing=locked \
+  --mount=target=/var/cache/apt,type=cache,sharing=locked \
+  mv /etc/apt/apt.conf.d/docker-clean /etc/apt-docker-clean.bak && \
+  echo 'Binary::apt::APT::Keep-Downloaded-Packages "true";' > /etc/apt/apt.conf.d/keep-cache && \
+  DEBIAN_FRONTEND=noninteractive apt-get update && \
+  DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y \
+  python3 python3-pip && \
+  mv /etc/apt-docker-clean.bak /etc/apt/apt.conf.d/docker-clean && \
+  rm -f /etc/apt/apt.conf.d/keep-cache
+
+ARG ANSIBLE_CORE_VERSION
+ARG ANSIBLE_VERSION
+ARG ANSIBLE_LINT_VERSION
+ENV ANSIBLE_CORE_VERSION=$ANSIBLE_CORE_VERSION
+ENV ANSIBLE_VERSION=$ANSIBLE_VERSION
+ENV ANSIBLE_LINT_VERSION=$ANSIBLE_LINT_VERSION
+
+# Install specific ansible versions and their dependencies.
+RUN find /usr/lib/python* -maxdepth 1 -name "EXTERNALLY-MANAGED" -exec rm {} \; && \
+  pip3 install \
+  "ansible-lint==${ANSIBLE_LINT_VERSION}" \
+  "ansible-core==${ANSIBLE_CORE_VERSION}" \
+  "ansible==${ANSIBLE_VERSION}" \
+  mitogen jmespath cryptography cffi pywinrm

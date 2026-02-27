@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+
+#ddev-generated
+# Remove the line above if you don't want this file to be overwritten when you run
+# ddev add-on get cambrico/ddev-ansible
+#
+# This file comes from https://github.com/Cambrico/ddev-ansible.
+
+if [ "${ANSIBLE_MITOGEN_PATH_EXPORTED:-}" = 'true' ]; then
+    # An attempt to export it has already been made, avoid exporting it again.
+    return
+fi
+
+export ANSIBLE_MITOGEN_PATH_EXPORTED=true
+ANSIBLE_MITOGEN_DIR=$(python3 -c "import os; import ansible_mitogen as _; print(os.path.dirname((_.__file__)))" 2> /dev/null)
+
+# Expose the known mitogen plugins.
+if [ -n "$ANSIBLE_MITOGEN_DIR" ]; then
+    export ANSIBLE_MITOGEN_ACTION_PATH="$ANSIBLE_MITOGEN_DIR/plugins/action"
+    export ANSIBLE_MITOGEN_CONNECTION_PATH="$ANSIBLE_MITOGEN_DIR/plugins/connection"
+    export ANSIBLE_MITOGEN_STRATEGY_PATH="$ANSIBLE_MITOGEN_DIR/plugins/strategy"
+    ANSIBLE_HOME="${ANSIBLE_HOME:-$HOME}"
+    export ANSIBLE_ACTION_PLUGINS="${ANSIBLE_ACTION_PLUGINS:-$ANSIBLE_HOME/plugins/action:/usr/share/ansible/plugins/action}:$ANSIBLE_MITOGEN_ACTION_PATH"
+    export ANSIBLE_CONNECTION_PLUGINS="${ANSIBLE_CONNECTION_PLUGINS:-$ANSIBLE_HOME/plugins/connection:/usr/share/ansible/plugins/connection}:$ANSIBLE_MITOGEN_CONNECTION_PATH"
+    export ANSIBLE_STRATEGY_PLUGINS="${ANSIBLE_STRATEGY_PLUGINS:-$ANSIBLE_HOME/plugins/strategy:/usr/share/ansible/plugins/strategy}:$ANSIBLE_MITOGEN_STRATEGY_PATH"
+fi

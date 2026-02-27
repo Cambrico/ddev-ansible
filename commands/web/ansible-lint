@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+
+#ddev-generated
+## Description: Run `ansible-lint` inside the web container
+## Usage: ansible-lint [options]
+
+ansible-lint "$@"

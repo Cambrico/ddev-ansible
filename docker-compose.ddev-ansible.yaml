@@ -1,0 +1,13 @@
+#ddev-generated
+# Remove the line above if you don't want this file to be overwritten when you run
+# ddev add-on get cambrico/ddev-ansible
+#
+# This file comes from https://github.com/Cambrico/ddev-ansible
+#
+services:
+  web:
+    build:
+      args:
+        ANSIBLE_CORE_VERSION: ${ANSIBLE_CORE_VERSION:-2.19.4}
+        ANSIBLE_VERSION: ${ANSIBLE_VERSION:-12.2.0}
+        ANSIBLE_LINT_VERSION: ${ANSIBLE_LINT_VERSION:-25.9.0}

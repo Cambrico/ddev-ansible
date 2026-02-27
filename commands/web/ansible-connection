@@ -4,4 +4,26 @@
 ## Description: Run `ansible-connection` inside the web container
 ## Usage: ansible-connection [options]
 
-ansible-connection "$@"
+if ! command ansible-connection &> /dev/null; then
+  # https://github.com/ansible/ansible/pull/82992
+  # The command might not exist for this version of ansible, call it directly for now so that tests pass.
+  echo >&2 -e '\e[33m(warning): The ansible-connection command was removed in ansible >=2.18. This DDEV command will be removed in a newer update.\e[0m'
+  ansible_script=$(which ansible)
+  if [[ "$(file -L "$ansible_script")" = *"Python script"* ]]; then
+    # Fetch the Python binary from the ansible shebang to ensure we use the same Python version and environment.
+    python_script=$(head -n1 $(which ansible) | sed 's/^#!//')
+    binary_dir=$(dirname "$ansible_script")
+  else
+    # Fallback to the system's Python instance.
+    python_script="$(which python3 || which python)"
+    binary_dir=$(dirname "$python_script")
+  fi
+  "$python_script" -c "import sys
+from ansible.cli.scripts.ansible_connection_cli_stub import main
+if __name__ == '__main__':
+    sys.argv[0] = '${binary_dir}/ansible-connection'
+    sys.exit(main())
+" "$@"
+else
+  ansible-connection "$@"
+fi
